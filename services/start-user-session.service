@@ -4,26 +4,32 @@
 #
 # Contact: Pekka Lundstrom  <pekka.lundstrom@jollamobile.com>
 #
-# Starts user session
+# Starts the user session on tty1, like a display manager does (phosh.service, gdm): logind gets a graphical
+# session of nemo on the VT, and the user manager starts lipstick. No shell runs on the VT, so keys typed into
+# lipstick cannot run commands there, and lipstick, the session controller, mutes the VT keyboard.
+# The VT is not the controlling terminal (StandardInput=null), so Ctrl+C on it cannot stop the session either.
 
 [Unit]
 Description=Default User Session
-After=systemd-user-sessions.service mce.service
+After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty1.service mce.service
+Conflicts=getty@tty1.service
 
 [Service]
 User=nemo
 PAMName=login
-Type=simple
-TimeoutStartSec=0
-TimeoutStopSec=2
-EnvironmentFile=-/etc/environment
-Environment=RESTART_FILE=/home/nemo/.restart-user
-ExecStart=systemctl --user start user-session.target
+WorkingDirectory=~
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=null
+StandardOutput=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+# Stays until the user manager stops; lipstick restarts on its own (lipstick.service)
+ExecStart=/usr/bin/systemctl --user start --wait default.target
 Restart=always
-RestartSec=1
-StartLimitInterval=120
-StartLimitBurst=3
-StartLimitAction=reboot
+RestartSec=5s
 
 [Install]
-WantedBy=graphical.target actdead.target
+WantedBy=graphical.target
