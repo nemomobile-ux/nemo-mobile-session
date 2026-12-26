@@ -1,0 +1,9 @@
+#!/bin/bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Gives all user services, also apps started over D-Bus, the Nemo session environment
+for file in /var/lib/environment/nemo/*.conf; do
+    if [ -r "$file" ]; then
+        cat "$file"
+        echo
+    fi
+done
